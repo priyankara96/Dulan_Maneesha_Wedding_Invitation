@@ -3127,7 +3127,8 @@
         muted
         loop
         playsinline
-        preload="none"
+        webkit-playsinline
+        preload="auto"
         aria-hidden="true"
       >
         <source src="Home banner video.webm" type="video/webm" />
@@ -4825,12 +4826,51 @@
         var openTimers = []; // track pending open-animation timers
 
         if (heroVideo) {
-          heroVideo.addEventListener("ended", function () {
-            if (!isOpened) return;
-            heroVideo.currentTime = 0;
+          function ensureHeroVideoLoop() {
+            if (!isOpened || document.hidden) return;
+            heroVideo.muted = true;
+            if (
+              heroVideo.ended ||
+              (isFinite(heroVideo.duration) &&
+                heroVideo.duration > 0 &&
+                heroVideo.currentTime >= heroVideo.duration - 0.25)
+            ) {
+              heroVideo.currentTime = 0;
+            }
             heroVideo.play().catch(function (error) {
               console.warn("Hero video playback could not continue:", error);
             });
+          }
+
+          heroVideo.addEventListener("ended", ensureHeroVideoLoop);
+          heroVideo.addEventListener("timeupdate", function () {
+            if (!isOpened || document.hidden) return;
+            if (
+              isFinite(heroVideo.duration) &&
+              heroVideo.duration > 0 &&
+              heroVideo.currentTime >= heroVideo.duration - 0.08
+            ) {
+              heroVideo.currentTime = 0;
+              if (heroVideo.paused) {
+                ensureHeroVideoLoop();
+              }
+            }
+          });
+          heroVideo.addEventListener("pause", function () {
+            if (!isOpened || document.hidden) return;
+            if (
+              heroVideo.ended ||
+              (isFinite(heroVideo.duration) &&
+                heroVideo.duration > 0 &&
+                heroVideo.currentTime >= heroVideo.duration - 0.25)
+            ) {
+              ensureHeroVideoLoop();
+            }
+          });
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden && isOpened && heroVideo.paused) {
+              ensureHeroVideoLoop();
+            }
           });
         }
 
@@ -4919,7 +4959,7 @@
             }
             if (heroVideo) {
               heroVideo.pause();
-              heroVideo.load();
+              heroVideo.currentTime = 0;
             }
             musicPlaying = false;
             updateMusicUI();
