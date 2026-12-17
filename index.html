@@ -4824,6 +4824,16 @@
         var isOpened = false;
         var openTimers = []; // track pending open-animation timers
 
+        if (heroVideo) {
+          heroVideo.addEventListener("ended", function () {
+            if (!isOpened) return;
+            heroVideo.currentTime = 0;
+            heroVideo.play().catch(function (error) {
+              console.warn("Hero video playback could not continue:", error);
+            });
+          });
+        }
+
         /* --- Music & Control references --- */
         var bgMusic = document.getElementById("bg-music");
         var musicBtn = document.getElementById("music-btn");
